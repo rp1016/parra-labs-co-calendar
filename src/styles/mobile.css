@@ -1,0 +1,178 @@
+/* Phone layout. Everything is scoped to html.is-mobile, so computers are not
+   affected. The themes themselves come from the mini calendar styles; this file
+   only changes sizes and spacing for touch. */
+
+html.is-mobile {
+  --safe-top: max(env(safe-area-inset-top, 0px), 8px);
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
+}
+html.is-mobile, html.is-mobile body { overflow: hidden; background: var(--bg); }
+html.is-mobile body { -webkit-tap-highlight-color: transparent; }
+
+/* ---- home: the mini calendar fills the screen ---- */
+html.is-mobile #root .mini {
+  width: 100%; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; overflow: hidden auto;
+}
+html.is-mobile #root .mini:not(.mini-style-tradicional):not(.mini-style-bristol) {
+  padding-top: calc(var(--safe-top) + 6px);
+}
+/* the themed headers keep their own padding and just start below the status bar */
+html.is-mobile #root .mini.mini-style-tradicional,
+html.is-mobile #root .mini.mini-style-bristol,
+html.is-mobile #root .mini.is-december { border-top: var(--safe-top) solid transparent; }
+html.is-mobile #root .mini { padding-bottom: var(--safe-bottom); }
+
+html.is-mobile #root .mini .mini-grid { touch-action: pan-y; gap: 3px 2px; }
+html.is-mobile #root .mini .mini-day { height: 44px; font-size: 15px; }
+html.is-mobile #root .mini .mini-dow { font-size: 12px; }
+html.is-mobile #root .mini .mini-head .icon-btn { width: 44px; height: 44px; }
+
+html.is-mobile #root .mini .mini-events { flex: 1 0 auto; min-height: 210px; }
+html.is-mobile #root .mini .mini-events h2 { font-size: 13px; }
+html.is-mobile #root .mini .mini-events li { min-height: 44px; font-size: 15px; gap: 10px; cursor: pointer; }
+html.is-mobile #root .mini .mini-name {
+  white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+html.is-mobile #root .mini input.mini-check { width: 24px; height: 24px; }
+html.is-mobile #root .mini .mini-add { padding-top: 10px; }
+/* 16px stops the keyboard from zooming the page */
+html.is-mobile #root .mini .mini-add input { font-size: 16px; min-height: 40px; }
+html.is-mobile #root .mini .mini-add-plus { width: 24px; height: 24px; }
+
+html.is-mobile #root .mini .mini-foot { display: block; flex: none; }
+html.is-mobile #root .mini .mobile-bar { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
+html.is-mobile #root .mini .mobile-bar .btn {
+  display: flex; align-items: center; justify-content: center; gap: 7px; height: 48px; padding: 0 6px; font-size: 14px;
+}
+html.is-mobile #root .mini .mobile-bar .mobile-new {
+  background: var(--accent-strong, var(--accent)); border-color: transparent; color: var(--on-accent-strong, #fff);
+}
+
+/* ---- dialogs use the whole screen ---- */
+html.is-mobile .modal-backdrop { padding: 0; align-items: stretch; justify-content: stretch; }
+html.is-mobile .modal-backdrop .modal {
+  width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0;
+  padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); box-sizing: border-box;
+}
+html.is-mobile .modal-body { overflow: auto; }
+html.is-mobile .modal :is(input:not([type="checkbox"]), select, textarea) { font-size: 16px; }
+html.is-mobile .modal .btn { min-height: 40px; }
+html.is-mobile .toasts { bottom: calc(var(--safe-bottom) + 66px); }
+html.is-mobile .load-error { bottom: calc(var(--safe-bottom) + 66px); }
+html.is-mobile .search-panel { width: 100%; max-width: 100%; max-height: 100dvh; margin-top: var(--safe-top); }
+
+/* Settings: the two columns become tabs on top of one column */
+html.is-mobile .modal-backdrop.sheet-backdrop { display: flex; padding: 0; }
+html.is-mobile .settings-sheet {
+  display: flex; flex-direction: column; width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh;
+  border-radius: 0; border: 0; padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); box-sizing: border-box;
+}
+html.is-mobile .settings-nav { flex: none; flex-direction: row; align-items: center; overflow-x: auto; gap: 4px; padding: 8px 10px; }
+html.is-mobile .settings-nav :is(h2, .settings-nav-sep, .settings-nav-foot) { display: none; }
+html.is-mobile .settings-nav-item { flex: none; width: auto; min-height: 40px; white-space: nowrap; }
+html.is-mobile .settings-pane { flex: 1; }
+html.is-mobile .settings-pane-head { padding: 8px 14px; }
+html.is-mobile .settings-pane-body { padding: 4px 14px 18px; }
+html.is-mobile .settings-card .setting-row { flex-wrap: wrap; }
+html.is-mobile .settings-card .setting-row select { max-width: 100%; min-height: 40px; }
+
+/* Event editor: date and time share the row without running off the screen */
+html.is-mobile .modal .flyout-fields .row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+html.is-mobile .modal .flyout-fields { min-width: 0; }
+html.is-mobile .modal .flyout-fields .flyout-label { flex: none; width: 38px; }
+html.is-mobile .modal .flyout-fields .row input[type="date"] { flex: 1.25 1 0; min-width: 0; width: 0; min-height: 40px; }
+html.is-mobile .modal .flyout-fields .row input[type="time"] { flex: 1 1 0; min-width: 0; width: 0; min-height: 40px; }
+
+/* ===== Design and UX review ===== */
+.mobile-today, .mobile-search-close { display: none; }
+html.is-mobile .desktop-only { display: none !important; }
+
+/* small screens: nothing falls off, the bottom bar stays in reach */
+html.is-mobile #root .mini .mini-foot { position: sticky; bottom: 0; z-index: 3; background: inherit; padding-top: 4px; }
+html.is-mobile #root .mini::-webkit-scrollbar { display: none; }
+html.is-mobile #root .mini:is(.mini-style-popover, .mini-style-sonoma, .mini-style-botanico) .mini-day { width: 44px; height: 44px; }
+@media (max-height: 760px) {
+  html.is-mobile #root .mini .mini-day { height: 36px; }
+  html.is-mobile #root .mini:is(.mini-style-popover, .mini-style-sonoma, .mini-style-botanico) .mini-day { width: 38px; height: 38px; }
+  html.is-mobile #root .mini .mini-events { min-height: 150px; }
+  html.is-mobile #root .mini .mini-hero { min-height: 64px; padding-top: 4px; padding-bottom: 4px; }
+  html.is-mobile #root .mini .mini-chief { height: 48px; }
+  html.is-mobile #root .mini .mini-head { padding-top: 4px; padding-bottom: 4px; }
+}
+html.is-mobile #root .mini.mini-style-bristol { border-top-color: var(--bris-orange, #e8681c); }
+html.is-mobile #root .mini.mini-style-bristol .mini-hero-kicker { font-size: 9px; letter-spacing: .18em; }
+html.is-mobile #root .mini.mini-style-tradicional .mini-hero-kicker { font-size: 10px; }
+html.is-mobile #root .mini .mini-zodiac { display: inline-block; white-space: nowrap; }
+
+html.is-mobile #root .mini .mobile-today {
+  display: block; flex: none; align-self: center; min-height: 36px; padding: 0 22px; border-radius: 999px;
+  border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-text); font: 600 14px var(--font);
+}
+html.is-mobile #root .mini button.mini-add-plus { width: 40px; height: 40px; border: 0; padding: 0; font-size: 22px; }
+html.is-mobile #root .mini button.mini-add-plus:disabled { opacity: .55; }
+
+/* editor */
+html.is-mobile .modal.event-flyout { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html.is-mobile .modal.event-flyout form, html.is-mobile .modal.event-flyout .modal-body { flex: 1; min-height: 0; }
+html.is-mobile .modal.event-flyout form { display: flex; flex-direction: column; }
+html.is-mobile .modal.event-flyout .modal-foot { flex: none; }
+html.is-mobile .modal.event-flyout .modal-foot .btn { min-height: 48px; font-size: 15px; }
+html.is-mobile .modal input.event-title-input { font-size: 22px; min-height: 44px; }
+html.is-mobile .modal .flyout-fields .row:has(> .flyout-label) { flex-wrap: wrap; }
+html.is-mobile .modal .flyout-fields .row > .flyout-label { flex: 0 0 100%; width: 100%; }
+html.is-mobile .modal .flyout-fields .row input:is([type="date"], [type="time"]) { padding: 4px 6px; }
+html.is-mobile .modal .flyout-fields .flyout-label, html.is-mobile .modal .flyout-check { font-size: 14px; }
+html.is-mobile .modal .flyout-check { min-height: 40px; }
+html.is-mobile .modal .flyout-check input { width: 20px; height: 20px; }
+html.is-mobile .modal :is(.flyout-select, input.flyout-input) { min-height: 40px; }
+html.is-mobile .modal .tag-pill { font-size: 14px; padding: 5px 10px; }
+
+/* confirmations stay small, at thumb height */
+html.is-mobile .modal-backdrop .modal.confirm {
+  height: auto; width: calc(100% - 24px); margin: auto 12px calc(var(--safe-bottom) + 12px);
+  align-self: flex-end; border-radius: 16px; padding: 0;
+}
+html.is-mobile .modal.confirm .btn { min-height: 48px; }
+
+/* settings */
+html.is-mobile .modal-backdrop .settings-sheet { background: var(--bg-subtle); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html.is-mobile .settings-sheet .settings-nav {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; padding: 6px;
+  border-right: 0; border-bottom: 1px solid var(--line);
+}
+html.is-mobile .settings-sheet .settings-nav .settings-nav-item {
+  flex-direction: column; justify-content: center; gap: 3px; height: 54px; padding: 0 2px; font-size: 12px; min-width: 0;
+}
+/* "About" is not needed among the tabs on the phone */
+html.is-mobile .settings-sheet .settings-nav .settings-nav-item:nth-of-type(n + 5),
+html.is-mobile .settings-sheet .settings-nav .settings-nav-sep ~ .settings-nav-item { display: none; }
+html.is-mobile:is([data-ui="popover"], [data-ui="botanico"]):not([data-theme="tradicional"]):not([data-theme="bristol"]) .settings-nav-item.active svg { color: var(--accent-text); }
+html.is-mobile .settings-card .setting-row { font-size: 15px; min-height: 56px; }
+html.is-mobile .settings-card .setting-row .sub { font-size: 13px; line-height: 1.4; }
+html.is-mobile .settings-card .setting-row:has(input[type="checkbox"]) { flex-wrap: nowrap; }
+html.is-mobile .settings-card .setting-row:has(input[type="checkbox"]) .setting-main { flex: 1 1 0; }
+html.is-mobile .settings-card .accent-row .accent-dot { width: 34px; height: 34px; }
+html.is-mobile .settings-pane .pane-close { width: 44px; height: 44px; }
+
+/* search */
+html.is-mobile .search-panel { position: relative; }
+html.is-mobile .search-panel .search-input { padding-right: 56px; min-height: 52px; }
+html.is-mobile .search-panel .mobile-search-close {
+  display: block; position: absolute; top: 4px; right: 4px; width: 48px; height: 48px; border: 0;
+  background: transparent; color: var(--muted); font-size: 18px;
+}
+html.is-mobile .search-panel .search-item { min-height: 52px; }
+html.is-mobile .search-panel .search-item .txt b { font-size: 15px; }
+html.is-mobile .search-panel .search-item .txt span { font-size: 13px; }
+html.is-mobile .search-panel .search-foot { display: none; }
+html.is-mobile .toasts { top: calc(var(--safe-top) + 8px); bottom: auto; }
+/* a group whose only row is computer-only disappears with its title */
+html.is-mobile .settings-card:has(> .desktop-only:only-child),
+html.is-mobile .settings-group-title:has(+ .settings-card > .desktop-only:only-child) { display: none; }
+/* the day list takes the remaining space and scrolls inside, so quick add stays visible */
+html.is-mobile #root .mini .mini-events { flex: 1 1 0; }
+html.is-mobile #root .mini .mini-events .mini-list { flex: 1; min-height: 0; overflow: auto; }
+html.is-mobile .settings-card .data-box { font: 13px/1.45 var(--font); word-break: normal; overflow-wrap: anywhere; }
+/* While typing a quick task the keyboard leaves little room: the bottom bar steps aside */
+html.is-mobile #root .mini:has(.mini-add input:focus) .mini-foot { display: none; }
+html.is-mobile #root .mini:has(.mini-add input:focus) .mini-events { min-height: 150px; }

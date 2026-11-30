@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CalendarPRO bird, same artwork as the desktop icon (assets/app-icon.svg). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="21.232" android:translateY="20.464" android:scaleX="0.128" android:scaleY="0.128">
+            <path android:pathData="M126,92h260a60,60 0 0 1 60,60v248a60,60 0 0 1 -60,60h-260a60,60 0 0 1 -60,-60v-248a60,60 0 0 1 60,-60z" android:fillColor="#33000000"/>
+            <path android:pathData="M126,82h260a60,60 0 0 1 60,60v248a60,60 0 0 1 -60,60h-260a60,60 0 0 1 -60,-60v-248a60,60 0 0 1 60,-60z" android:fillColor="#F7F4EF"/>
+            <path android:pathData="M167,56h0a17,17 0 0 1 17,17v28a17,17 0 0 1 -17,17h0a17,17 0 0 1 -17,-17v-28a17,17 0 0 1 17,-17zM345,56h0a17,17 0 0 1 17,17v28a17,17 0 0 1 -17,17h0a17,17 0 0 1 -17,-17v-28a17,17 0 0 1 17,-17z" android:fillColor="#084F5B"/>
+        <group android:translateX="236" android:translateY="296" android:scaleX="0.98" android:scaleY="0.98">
+            <path android:pathData="M-60,-6L-150,-46L-132,22Z" android:fillColor="#084F5B" android:strokeColor="#084F5B" android:strokeWidth="14" android:strokeLineJoin="round"/>
+            <path android:pathData="M-94,8a94,64 0 1 0 188,0a94,64 0 1 0 -188,0z" android:fillColor="#084F5B"/>
+            <path android:pathData="M18,-40a46,46 0 1 0 92,0a46,46 0 1 0 -92,0z" android:fillColor="#084F5B"/>
+            <path android:pathData="M100,-52L158,-32L100,-12Z" android:fillColor="#F59E0B" android:strokeColor="#F59E0B" android:strokeWidth="8" android:strokeLineJoin="round"/>
+            <group android:rotation="-18" android:pivotX="-12" android:pivotY="14">
+            <path android:pathData="M-66,14a54,30 0 1 0 108,0a54,30 0 1 0 -108,0z" android:fillColor="#1FAFBD"/>
+            </group>
+            <path android:pathData="M70,-50a10,10 0 1 0 20,0a10,10 0 1 0 -20,0z" android:fillColor="#F7F4EF"/>
+        </group>
+    </group>
+</vector>

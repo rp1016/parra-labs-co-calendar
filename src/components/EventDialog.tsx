@@ -25,6 +25,7 @@ import {
 } from "../lib/types";
 import { useAppStore } from "../state/store";
 import { confirmAction } from "../state/confirm";
+import { isMobile } from "../platform";
 import { TagInput } from "./TagInput";
 
 const REPEATS: RepeatFreq[] = ["none", "daily", "weekly", "monthly", "yearly"];
@@ -187,7 +188,7 @@ export function EventDialog() {
         <div className="modal-body">
           <input
             className="event-title-input"
-            autoFocus
+            autoFocus={!isMobile || !existing}
             value={form.title}
             placeholder={t("event.titlePlaceholder")}
             onChange={(event) => patch({ title: event.target.value })}

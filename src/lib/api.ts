@@ -56,6 +56,14 @@ export async function autoBackup(contents: string): Promise<string | null> {
   return invoke<string>("auto_backup", { contents });
 }
 
+/** Copies the data files exactly as they are on disk (even unreadable ones)
+ *  before something replaces them. */
+export async function snapshotData(reason: string): Promise<void> {
+  if (!inTauri) return;
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke("snapshot_data", { reason });
+}
+
 /** Folder that holds the rotating snapshots. */
 export async function autoBackupPath(): Promise<string | null> {
   if (!inTauri) return null;

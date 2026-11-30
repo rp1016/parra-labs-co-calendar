@@ -7,6 +7,13 @@ export const isMac: boolean =
       navigator.userAgent,
   );
 
+/** The phone app. In dev, `?mobile` forces it so the layout can be previewed. */
+export const isMobile: boolean =
+  (typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent)) ||
+  (import.meta.env.DEV &&
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).has("mobile"));
+
 /** Adds `is-mac` to <html>. In dev, `?mac` forces it so the layout can be previewed anywhere. */
 export function applyPlatformClass(): boolean {
   const forced = import.meta.env.DEV && new URLSearchParams(window.location.search).has("mac");

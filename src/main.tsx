@@ -3,10 +3,11 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { MiniCalendar } from "./components/MiniCalendar";
-import { applyPlatformClass } from "./platform";
+import { applyPlatformClass, isMobile } from "./platform";
 import "./styles/theme.css";
 import "./styles/app.css";
 import "./styles/mac.css";
+import "./styles/mobile.css";
 
 async function boot() {
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("demo")) {
@@ -15,6 +16,7 @@ async function boot() {
   }
 
   applyPlatformClass();
+  if (isMobile) document.documentElement.classList.add("is-mobile");
 
   const isMini = new URLSearchParams(window.location.search).has("mini");
   if (isMini) document.documentElement.classList.add("is-mini");

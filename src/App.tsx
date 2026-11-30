@@ -4,7 +4,9 @@ import { AgendaView } from "./components/AgendaView";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { DayView } from "./components/DayView";
 import { EventDialog } from "./components/EventDialog";
+import { MobileHome } from "./components/MobileHome";
 import { MonthView } from "./components/MonthView";
+import { isMobile } from "./platform";
 import { NotesView } from "./components/NotesView";
 import { PrintSheet } from "./components/PrintSheet";
 import { PrintWeek } from "./components/PrintWeek";
@@ -30,6 +32,7 @@ let backupStarted = false;
 export default function App() {
   const t = useT();
   const ready = useAppStore((state) => state.ready);
+  const loadFailed = useAppStore((state) => state.loadFailed);
   const hydrate = useAppStore((state) => state.hydrate);
   const section = useAppStore((state) => state.section);
   const view = useAppStore((state) => state.view);
@@ -50,12 +53,27 @@ export default function App() {
   }, [hydrate]);
 
   useEffect(() => {
-    if (!ready || !settings.autoBackup || backupStarted) return;
+    if (!ready || loadFailed || !settings.autoBackup || backupStarted) return;
     backupStarted = true;
     void autoBackup(buildBackup(useAppStore.getState().data)).catch(() => {
       useAppStore.getState().pushToast(t("toast.autoBackupError"), "error");
     });
-  }, [ready, settings.autoBackup, t]);
+  }, [ready, loadFailed, settings.autoBackup, t]);
+
+  // Saves are slightly delayed, so write them as soon as the window is hidden or
+  // closed (on a phone the system may end the app without further notice).
+  useEffect(() => {
+    const flush = () => void flushPendingSave();
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", flush);
+    };
+  }, []);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -132,8 +150,28 @@ export default function App() {
 
   const noRail = settings.compact || section === "notes";
 
+  const overlays = (
+    <>
+      {editor.open && (
+        <EventDialog key={`${editor.id ?? "new"}-${editor.date}-${editor.time}`} />
+      )}
+      {searchOpen && <SearchOverlay />}
+      {settingsOpen && <SettingsModal />}
+      {aboutOpen && <AboutDialog />}
+      <ConfirmDialog />
+
+      <Toasts />
+    </>
+  );
+
   return (
     <>
+      {isMobile ? (
+        <>
+          <MobileHome />
+          {overlays}
+        </>
+      ) : (
       <div className={`app ${noRail ? "no-rail" : ""}`}>
         <TopBar />
         <Sidebar />
@@ -154,18 +192,18 @@ export default function App() {
 
         <RightRail />
 
-        {editor.open && (
-          <EventDialog
-            key={`${editor.id ?? "new"}-${editor.date}-${editor.time}`}
-          />
-        )}
-        {searchOpen && <SearchOverlay />}
-        {settingsOpen && <SettingsModal />}
-        {aboutOpen && <AboutDialog />}
-        <ConfirmDialog />
-
-        <Toasts />
+        {overlays}
       </div>
+      )}
+
+      {loadFailed && (
+        <div className="load-error" role="alert">
+          <span>{t("loadError.message")}</span>
+          <button className="btn" onClick={() => void hydrate()}>
+            {t("loadError.retry")}
+          </button>
+        </div>
+      )}
 
       <PrintSheet />
       <PrintWeek />

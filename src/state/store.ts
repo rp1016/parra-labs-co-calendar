@@ -32,6 +32,8 @@ interface EventEditorState {
 
 interface AppStore {
   ready: boolean;
+  /** The data file could not be read: nothing is saved until it can be. */
+  loadFailed: boolean;
   data: AppData;
   section: Section;
   view: ViewMode;
@@ -103,6 +105,7 @@ const todayKey = toDateKey(now);
 
 export const useAppStore = create<AppStore>()((set, get) => ({
   ready: false,
+  loadFailed: false,
   data: seedData(),
   section: "calendar",
   view: "month",
@@ -123,14 +126,16 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       set({
         data,
         ready: true,
+        loadFailed: false,
         view: data.settings.defaultView,
         cursor: todayKey,
         selectedDay: todayKey,
         activeNoteId: data.notes[0]?.id ?? null,
       });
     } catch {
-      set({ data: seedData(), ready: true });
-      get().pushToast("No se pudo leer el archivo de datos; se abrió un espacio nuevo.", "error");
+      // The empty workspace only keeps the UI usable. Saving it would destroy a
+      // file that may just be locked or damaged, so persistence stays blocked.
+      set({ data: seedData(), ready: true, loadFailed: true });
     }
   },
 
@@ -371,6 +376,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     set({
       data,
       ready: true,
+      // Restoring a backup is an explicit choice, so saving works again.
+      loadFailed: false,
       activeNoteId: data.notes[0]?.id ?? null,
       view: data.settings.defaultView,
       tagFilter: null,
@@ -408,7 +415,7 @@ async function persist(data: AppData): Promise<void> {
 }
 
 useAppStore.subscribe((state, previous) => {
-  if (!state.ready || state.data === previous.data) return;
+  if (!state.ready || state.loadFailed || state.data === previous.data) return;
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     saveTimer = null;
@@ -424,7 +431,7 @@ export function applyExternalData(data: AppData): void {
     saveTimer = null;
   }
   lastSerialized = JSON.stringify(data);
-  useAppStore.setState({ data });
+  useAppStore.setState({ data, loadFailed: false });
 }
 
 /** Writes any pending change right away; used before the app quits. */
@@ -434,7 +441,7 @@ export async function flushPendingSave(): Promise<void> {
     saveTimer = null;
   }
   const state = useAppStore.getState();
-  if (state.ready) await persist(state.data);
+  if (state.ready && !state.loadFailed) await persist(state.data);
 }
 
 export function visibleEvents(data: AppData): CalendarEvent[] {

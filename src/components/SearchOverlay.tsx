@@ -3,6 +3,7 @@ import { CalendarDays, Search, StickyNote } from "lucide-react";
 import { localeOf, useT } from "../i18n";
 import { searchAll, type SearchHit } from "../lib/search";
 import { useAppStore } from "../state/store";
+import { isMobile } from "../platform";
 
 export function SearchOverlay() {
   const t = useT();
@@ -17,7 +18,11 @@ export function SearchOverlay() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const locale = localeOf(language);
-  const results = useMemo(() => searchAll(data, query, locale), [data, query, locale]);
+  const results = useMemo(() => {
+    const found = searchAll(data, query, locale);
+    // The phone has no notes screen yet, so note results would lead nowhere.
+    return isMobile ? { events: found.events, notes: [] } : found;
+  }, [data, query, locale]);
   const flat: SearchHit[] = useMemo(
     () => [...results.events, ...results.notes],
     [results],
@@ -32,8 +37,11 @@ export function SearchOverlay() {
   }, [query]);
 
   const open = (hit: SearchHit) => {
-    if (hit.kind === "event") openEditor({ id: hit.id });
-    else openNote(hit.id);
+    if (hit.kind === "event") {
+      const date = hit.when?.slice(0, 10);
+      if (isMobile && date) useAppStore.getState().selectDay(date);
+      openEditor(date ? { id: hit.id, date } : { id: hit.id });
+    } else openNote(hit.id);
     close();
   };
 
@@ -63,9 +71,14 @@ export function SearchOverlay() {
           ref={inputRef}
           className="search-input"
           value={query}
-          placeholder={t("search.placeholder")}
+          placeholder={t(isMobile ? "mobile.searchPlaceholder" : "search.placeholder")}
           onChange={(event) => setQuery(event.target.value)}
         />
+        {isMobile && (
+          <button type="button" className="mobile-search-close" aria-label={t("actions.cancel")} onClick={close}>
+            ✕
+          </button>
+        )}
 
         <div className="search-results">
           {query && flat.length === 0 && (

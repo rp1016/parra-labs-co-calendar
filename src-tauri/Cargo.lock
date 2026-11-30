@@ -2524,7 +2524,7 @@ dependencies = [
 
 [[package]]
 name = "parritalabs-calendar"
-version = "0.3.10"
+version = "0.3.12"
 dependencies = [
  "serde_json",
  "tauri",

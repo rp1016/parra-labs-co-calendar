@@ -21,6 +21,7 @@ import { useT } from "../i18n";
 import {
   autoBackupPath,
   getAutostart,
+  snapshotData,
   setAutostart,
   isDesktop,
   dataFilePath,
@@ -50,6 +51,7 @@ import {
   type ThemeName,
 } from "../lib/types";
 import { useAppStore } from "../state/store";
+import { isMobile } from "../platform";
 import { confirmAction } from "../state/confirm";
 import { AppMark } from "./AppMark";
 
@@ -195,6 +197,8 @@ export function SettingsModal() {
       if (!(await confirmAction(t("settings.importConfirm"), { confirmLabel: t("actions.continue") }))) {
         return;
       }
+      // If this copy cannot be made, the import is aborted.
+      await snapshotData("pre-import");
       replaceData(parsed);
       pushToast(t("toast.imported"), "success");
     } catch {
@@ -382,6 +386,7 @@ export function SettingsModal() {
                       </span>
                       <div>
                         {t("settings.notifications")}
+                        {isMobile && <div className="sub">{t("mobile.remindersHint")}</div>}
                         <div className="sub">{t("settings.localNote")}</div>
                       </div>
                     </div>
@@ -399,7 +404,7 @@ export function SettingsModal() {
               <>
                 <div className="settings-group-title">{t("settings.group.calendar")}</div>
                 <div className="settings-card">
-                  <div className="setting-row">
+                  <div className="setting-row desktop-only">
                     <div className="setting-main">
                       <span className="setting-icon">
                         <CalendarDays size={15} />
@@ -413,7 +418,7 @@ export function SettingsModal() {
                     />
                   </div>
 
-                  <div className="setting-row">
+                  <div className="setting-row desktop-only">
                     <div className="setting-main">
                       <span className="setting-icon">
                         <Globe2 size={15} />
@@ -493,7 +498,7 @@ export function SettingsModal() {
                       </span>
                       <div>
                         {t("settings.theme")}
-                        <div className="sub">{t("settings.uiStyleHint")}</div>
+                        <div className="sub">{t(isMobile ? "mobile.styleHint" : "settings.uiStyleHint")}</div>
                       </div>
                     </div>
                     <select value={lookValue} onChange={(event) => chooseLook(event.target.value)}>
@@ -546,7 +551,7 @@ export function SettingsModal() {
                       </span>
                       <div>
                         {t("settings.artTheme")}
-                        <div className="sub">{t("settings.artHint")}</div>
+                        <div className="sub">{t(isMobile ? "mobile.artHint" : "settings.artHint")}</div>
                       </div>
                     </div>
                     <select
@@ -576,7 +581,7 @@ export function SettingsModal() {
 
                 <div className="settings-group-title">{t("settings.group.application")}</div>
                 <div className="settings-card">
-                  <div className="setting-row">
+                  <div className="setting-row desktop-only">
                     <div className="setting-main">
                       <span className="setting-icon">
                         <LayoutPanelLeft size={15} />
@@ -608,7 +613,7 @@ export function SettingsModal() {
                       <div style={{ flex: 1, minWidth: 0 }}>
                         {t("settings.dataLocation")}
                         <div className="data-box" style={{ marginTop: 6 }}>
-                          {location}
+                          {isMobile ? t("mobile.dataPlace") : location}
                         </div>
                       </div>
                     </div>
@@ -631,7 +636,7 @@ export function SettingsModal() {
                     />
                   </div>
 
-                  {isDesktop && (
+                  {isDesktop && !isMobile && (
                     <div className="setting-row">
                       <div className="setting-main">
                         <span className="setting-icon">
@@ -654,6 +659,7 @@ export function SettingsModal() {
                     </div>
                   )}
 
+                  {!isMobile && (
                   <div className="settings-actions">
                     <button
                       className="btn"
@@ -676,8 +682,11 @@ export function SettingsModal() {
                       {t("actions.print")}
                     </button>
                   </div>
+                  )}
                 </div>
 
+                {!isMobile && (
+                  <>
                 <div className="settings-group-title">{t("settings.group.transfer")}</div>
                 <div className="settings-card">
                   <div className="export-grid">
@@ -708,6 +717,8 @@ export function SettingsModal() {
                   </div>
                   <p className="settings-note">{t("settings.localNote")}</p>
                 </div>
+                  </>
+                )}
               </>
             )}
           </div>

@@ -2537,3 +2537,13 @@ html.is-mini .mini { height: calc(100vh - 16px); box-shadow: 0 8px 26px rgba(0, 
     width: calc(var(--side-w, var(--sidebar-width)) - 26px - var(--traffic-inset, 0px));
   }
 }
+
+/* Shown while the data file cannot be read: nothing is being saved */
+.load-error {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60;
+  display: flex; align-items: center; gap: 12px; width: min(680px, calc(100vw - 28px)); box-sizing: border-box;
+  padding: 10px 14px; border-radius: 10px; background: #b3261e; color: #fff; font: 600 13px/1.4 var(--font);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .3);
+}
+.load-error .btn { flex: none; background: #fff; color: #7a1812; border-color: #fff; }
+@media print { .load-error { display: none; } }

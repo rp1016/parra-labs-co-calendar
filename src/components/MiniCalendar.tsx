@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { translate, localeOf } from "../i18n";
 import { isDesktop, loadData, miniAddEvent, miniToggleDone } from "../lib/api";
@@ -29,17 +29,43 @@ import { artBackground } from "../lib/art";
 import { holidayEvents } from "../lib/holidays";
 import { normalizeData } from "../lib/normalize";
 import { occurrencesBetween, sortOccurrences } from "../lib/recurrence";
-import { defaultData, miniStyleFor, type AppData, type Occurrence } from "../lib/types";
+import { defaultData, miniStyleFor, type AppData, type CalendarEvent, type Occurrence } from "../lib/types";
 import { visibleEvents } from "../state/store";
+
+/** Lets the phone app drive this same view with the live store, so the themes
+ *  are shared instead of copied. Without it, this is the tray popup. */
+export interface MiniHost {
+  data: AppData;
+  selectedDay: string;
+  selectDay: (dateKey: string) => void;
+  addEvent: (event: CalendarEvent) => void;
+  toggleDone: (eventId: string, date: string) => void;
+  openItem: (eventId: string, date: string) => void;
+  footer: ReactNode;
+}
 
 /** Popup shown from the tray icon. It never saves its own copy of the data:
  *  quick entries and check-offs go through backend commands that change only
  *  that one item, and the main window reloads when it is told about it. */
-export function MiniCalendar() {
-  const [data, setData] = useState<AppData>(() => defaultData());
-  const [loaded, setLoaded] = useState(false);
-  const [month, setMonth] = useState(() => toDateKey(new Date()));
-  const [selected, setSelected] = useState(() => toDateKey(new Date()));
+export function MiniCalendar({ host }: { host?: MiniHost } = {}) {
+  const hosted = host !== undefined;
+  const [ownData, setData] = useState<AppData>(() => defaultData());
+  const [ownLoaded, setLoaded] = useState(false);
+  const [month, setMonth] = useState(() => host?.selectedDay ?? toDateKey(new Date()));
+  const [ownSelected, setOwnSelected] = useState(() => toDateKey(new Date()));
+  const data = host?.data ?? ownData;
+  const loaded = hosted || ownLoaded;
+  const selected = host?.selectedDay ?? ownSelected;
+  const hostSelect = host?.selectDay;
+  const setSelected = useCallback(
+    (key: string) => (hostSelect ? hostSelect(key) : setOwnSelected(key)),
+    [hostSelect],
+  );
+  // A day picked elsewhere (search) brings its month into view.
+  const hostDay = host?.selectedDay;
+  useEffect(() => {
+    if (hostDay) setMonth(hostDay);
+  }, [hostDay]);
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
@@ -63,6 +89,7 @@ export function MiniCalendar() {
   }, []);
 
   useEffect(() => {
+    if (hosted) return;
     refresh();
     const onShow = () => {
       if (document.visibilityState === "hidden") return;
@@ -79,7 +106,7 @@ export function MiniCalendar() {
       document.removeEventListener("visibilitychange", onShow);
       clearInterval(timer);
     };
-  }, [refresh]);
+  }, [hosted, refresh, setSelected]);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -89,14 +116,15 @@ export function MiniCalendar() {
   }, []);
 
   useEffect(() => {
+    if (hosted) return; // the app already applies the theme
     const root = document.documentElement;
     root.dataset.theme = settings.theme === "auto" ? (systemDark ? "dark" : "light") : settings.theme;
     root.dataset.accent = settings.accent;
     root.lang = language;
-  }, [settings.theme, settings.accent, language, systemDark]);
+  }, [hosted, settings.theme, settings.accent, language, systemDark]);
 
   useEffect(() => {
-    if (!isDesktop) return;
+    if (!isDesktop || hosted) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       void import("@tauri-apps/api/window").then(({ getCurrentWindow }) =>
@@ -105,7 +133,25 @@ export function MiniCalendar() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [hosted]);
+
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+
+  /** On the phone the selected day follows the month shown, so "new event" never
+   *  targets a day that is off screen. */
+  const goMonth = (step: number) => {
+    const next = addMonths(parseDateKey(month), step);
+    setMonth(toDateKey(next));
+    if (!hosted) return;
+    const now = new Date();
+    const sameAsNow = next.getMonth() === now.getMonth() && next.getFullYear() === now.getFullYear();
+    setSelected(toDateKey(sameAsNow ? now : new Date(next.getFullYear(), next.getMonth(), 1)));
+  };
+  const goToday = () => {
+    const key = toDateKey(new Date());
+    setMonth(key);
+    setSelected(key);
+  };
 
   const anchor = parseDateKey(month);
   const grid = useMemo(
@@ -185,13 +231,21 @@ export function MiniCalendar() {
 
   const addQuick = () => {
     const title = draft.trim();
-    if (!title || !isDesktop) return;
+    if (!title || !(host || isDesktop)) return;
     const event = buildQuickEvent(title, quickCalendarId(data), nextSlot());
     setDraft("");
+    if (host) {
+      host.addEvent(event);
+      return;
+    }
     miniAddEvent(event).then((next) => setData(normalizeData(next))).catch(() => refresh());
   };
 
   const toggleDone = (eventId: string, date: string) => {
+    if (host) {
+      host.toggleDone(eventId, date);
+      return;
+    }
     if (!isDesktop) return;
     miniToggleDone(eventId, date)
       .then((next) => setData(normalizeData(next)))
@@ -263,7 +317,7 @@ export function MiniCalendar() {
           type="button"
           className="icon-btn"
           aria-label={t("actions.previous")}
-          onClick={() => setMonth(toDateKey(addMonths(anchor, -1)))}
+          onClick={() => goMonth(-1)}
         >
           <ChevronLeft size={16} />
         </button>
@@ -286,13 +340,30 @@ export function MiniCalendar() {
           type="button"
           className="icon-btn"
           aria-label={t("actions.next")}
-          onClick={() => setMonth(toDateKey(addMonths(anchor, 1)))}
+          onClick={() => goMonth(1)}
         >
           <ChevronRight size={16} />
         </button>
       </header>
 
-      <div className="mini-grid" role="grid">
+      <div
+        className="mini-grid"
+        role="grid"
+        onTouchStart={(event) => {
+          const touch = event.touches[0];
+          swipeStart.current = hosted ? { x: touch.clientX, y: touch.clientY } : null;
+        }}
+        onTouchEnd={(event) => {
+          const start = swipeStart.current;
+          swipeStart.current = null;
+          if (!start) return;
+          const dx = event.changedTouches[0].clientX - start.x;
+          const dy = event.changedTouches[0].clientY - start.y;
+          // Only a clearly horizontal swipe changes the month.
+          if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+          goMonth(dx < 0 ? 1 : -1);
+        }}
+      >
         {weekdays.map((label, index) => (
           <span key={`${label}-${index}`} className="mini-dow">
             {label}
@@ -340,6 +411,12 @@ export function MiniCalendar() {
         })}
       </div>
 
+      {hosted && (selected !== toDateKey(today) || month.slice(0, 7) !== toDateKey(today).slice(0, 7)) && (
+        <button type="button" className="mobile-today" onClick={goToday}>
+          {t("actions.today")}
+        </button>
+      )}
+
       <section className="mini-events" aria-live="polite">
         <h2>
           {isSameDay(selectedDate, today)
@@ -351,7 +428,7 @@ export function MiniCalendar() {
         </h2>
         <div className="mini-list">
         {!loaded ? null : dayItems.length === 0 ? (
-          <p className="mini-empty">{t("mini.noEvents")}</p>
+          <p className="mini-empty">{t(hosted ? "mobile.noEvents" : "mini.noEvents")}</p>
         ) : (
           <ul>
             {dayItems.map((item) => {
@@ -361,6 +438,16 @@ export function MiniCalendar() {
               return (
               <li
                 key={item.key}
+                onClick={(event) => {
+                  // Built-in holidays are not stored events, so they do not open.
+                  if (!host || isHoliday || (event.target as HTMLElement).tagName === "INPUT") return;
+                  // A thumb that just misses the checkbox still checks the task.
+                  if (event.clientX - event.currentTarget.getBoundingClientRect().left < 48) {
+                    toggleDone(item.event.id, itemDate);
+                    return;
+                  }
+                  host.openItem(item.event.id, itemDate);
+                }}
                 className={[isHoliday ? "is-holiday" : "", done ? "is-done" : ""].join(" ").trim() || undefined}
               >
                 {!isHoliday && (
@@ -388,7 +475,7 @@ export function MiniCalendar() {
           </ul>
         )}
         </div>
-        {isDesktop && (
+        {(hosted || isDesktop) && (
           <form
             className="mini-add"
             onSubmit={(event) => {
@@ -396,23 +483,34 @@ export function MiniCalendar() {
               addQuick();
             }}
           >
-            <span className="mini-add-plus" aria-hidden="true">+</span>
+            {hosted ? (
+              <button type="submit" className="mini-add-plus" aria-label={t("mini.addButton")} disabled={!draft.trim()}>
+                +
+              </button>
+            ) : (
+              <span className="mini-add-plus" aria-hidden="true">+</span>
+            )}
             <input
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               placeholder={t("mini.addPlaceholder")}
               aria-label={t("mini.addPlaceholder")}
               maxLength={200}
+              enterKeyHint={hosted ? "done" : undefined}
             />
-            {draft.trim() && <kbd className="mini-add-hint">↵ {slotHint}</kbd>}
+            {draft.trim() && <kbd className="mini-add-hint">{hosted ? slotHint : `↵ ${slotHint}`}</kbd>}
           </form>
         )}
       </section>
 
       <footer className="mini-foot">
-        <button type="button" className="btn" onClick={openApp}>
-          <ExternalLink size={14} /> {t("mini.openApp")}
-        </button>
+        {host ? (
+          host.footer
+        ) : (
+          <button type="button" className="btn" onClick={openApp}>
+            <ExternalLink size={14} /> {t("mini.openApp")}
+          </button>
+        )}
       </footer>
     </div>
   );
